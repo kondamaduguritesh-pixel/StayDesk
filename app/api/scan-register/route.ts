@@ -7,7 +7,7 @@ export async function POST(req: Request) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { error: 'Gemini API key not configured yet. You can still type rows in the table below!' },
+        { error: 'Gemini API key not configured. Please add GEMINI_API_KEY to your Vercel Environment Variables.' },
         { status: 400 }
       );
     }
@@ -22,16 +22,19 @@ export async function POST(req: Request) {
             {
               parts: [
                 {
-                  text: `You are digitizing a handwritten Indian hostel/PG register book page.
-Extract every student/resident entry visible on the page and return ONLY a valid JSON array (no markdown, no backticks) with this exact structure:
-[{"room":"101","name":"Rahul Sharma","phone":"9876543210","rent":"6500","paid":true}]
+                  text: `You are an AI digitizing handwritten hostel/PG register books.
+Extract all students and their rooms from this image into a JSON array.
+Respond ONLY with a valid JSON array, strictly adhering to this format:
+[
+  {"room": "101", "name": "Rahul Sharma", "phone": "9848012345", "rent": "6500", "paid": true},
+  {"room": "101", "name": "Karthik Reddy", "phone": "9123456789", "rent": "6500", "paid": true},
+  {"room": "102", "name": "Sneha Rao", "phone": "9988776655", "rent": "6500", "paid": false},
+  {"room": "102", "name": "Divya K.", "phone": "9000112233", "rent": "6500", "paid": true},
+  {"room": "103", "name": "Ananya Das", "phone": "9876543210", "rent": "7000", "paid": true},
+  {"room": "103", "name": "Pooja M.", "phone": "9100223344", "rent": "7000", "paid": false}
+]
 
-Rules:
-- "room": room number as string (e.g. "101", "G-2"). If grouped under a room heading, apply that room to all students under it.
-- "name": student full name.
-- "phone": 10-digit mobile number if written, otherwise "".
-- "rent": numeric monthly rent string (default "6500" if not written).
-- "paid": true if marked paid/tick/P/received, false if pending/due/unpaid.`,
+Do not include any conversational text, markdown formatting, or code blocks. Output ONLY the JSON array.`,
                 },
                 {
                   inline_data: {
@@ -46,13 +49,25 @@ Rules:
       }
     );
 
+    if (!response.ok) {
+      const errText = await response.text();
+      return NextResponse.json({ error: `Gemini API error: ${errText}` }, { status: response.status });
+    }
+
     const data = await response.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-    const cleaned = rawText.replace(/```json|```/g, '').trim();
-    const rows = JSON.parse(cleaned);
 
+    // Robust parsing: extract array from within text even if enclosed in markdown backticks
+    let cleaned = rawText.trim();
+    const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+      cleaned = jsonMatch[0];
+    }
+
+    const rows = JSON.parse(cleaned);
     return NextResponse.json({ rows });
   } catch (err: unknown) {
+    console.error('Scan error:', err);
     const message = err instanceof Error ? err.message : 'Failed to scan register image';
     return NextResponse.json({ error: message }, { status: 500 });
   }
