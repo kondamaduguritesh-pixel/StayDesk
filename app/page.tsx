@@ -66,7 +66,7 @@ export default function StayDeskOwnerPortal() {
   const [showRoomForm, setShowRoomForm] = useState(false);
   const [roomNumber, setRoomNumber] = useState('');
   const [roomFloor, setRoomFloor] = useState('1st Floor');
-  const [totalBeds, setTotalBeds] = useState(3);
+  const [roomTotalBeds, setRoomTotalBeds] = useState(3);
   const [monthlyRent, setMonthlyRent] = useState(6500);
   const [isAc, setIsAc] = useState(false);
 
@@ -166,7 +166,7 @@ export default function StayDeskOwnerPortal() {
       hostel_id: hostel.id,
       room_number: roomNumber.trim(),
       floor: roomFloor.trim(),
-      total_beds: Number(totalBeds),
+      total_beds: Number(roomTotalBeds),
       monthly_rent: Number(monthlyRent),
       is_ac: isAc,
     });
@@ -469,8 +469,8 @@ export default function StayDeskOwnerPortal() {
                 min={1}
                 max={10}
                 placeholder="Beds"
-                value={totalBeds}
-                onChange={(e) => setTotalBeds(Number(e.target.value))}
+                value={roomTotalBeds}
+                onChange={(e) => setRoomTotalBeds(Number(e.target.value))}
                 className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white"
                 required
               />
