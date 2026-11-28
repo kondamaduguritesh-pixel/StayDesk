@@ -409,6 +409,26 @@ export default function StayDeskOwnerPortal() {
     if (!error) loadHostelAndData(user.id);
   }
 
+  async function resetMonthlyRent() {
+    if (!hostel || !user || tenants.length === 0) return;
+
+    const confirmed = window.confirm(
+      `Start a new rent cycle for ${hostel.name}?\n\nThis will reset all ${tenants.length} residents from "Paid" to "Pending" for the new month.`
+    );
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('tenants')
+      .update({ rent_paid_this_month: false })
+      .eq('hostel_id', hostel.id);
+
+    if (!error) {
+      loadHostelAndData(user.id);
+    } else {
+      alert('Failed to reset rent status: ' + error.message);
+    }
+  }
+
   async function resolveTicket(id: string) {
     if (!user) return;
     const { error } = await supabase
@@ -750,7 +770,7 @@ export default function StayDeskOwnerPortal() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 pt-6 space-y-6">
-        {/* KPI Summary Cards (Always visible on Overview, compact & visual) */}
+        {/* KPI Summary Cards */}
         {activeTab === 'overview' && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div className="bg-[#0C1220] border border-slate-800/90 p-4 rounded-2xl">
@@ -967,6 +987,15 @@ export default function StayDeskOwnerPortal() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {tenants.length > 0 && paidCount > 0 && (
+                  <button
+                    onClick={resetMonthlyRent}
+                    className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition"
+                  >
+                    ↻ Start New Month
+                  </button>
+                )}
+
                 {/* Paid / Pending Filter Pills */}
                 <div className="flex bg-[#060911] p-1 rounded-xl border border-slate-800">
                   {(['all', 'pending', 'paid'] as const).map((f) => (
