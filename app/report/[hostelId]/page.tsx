@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 
-export default function StudentQRPage() {
+function StudentQRForm() {
   const params = useParams();
   const hostelId = params.hostelId as string;
 
@@ -140,5 +140,19 @@ export default function StudentQRPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function StudentQRPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center">
+          Loading Resident Portal...
+        </div>
+      }
+    >
+      <StudentQRForm />
+    </Suspense>
   );
 }
