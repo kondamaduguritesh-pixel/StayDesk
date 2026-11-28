@@ -11,21 +11,19 @@ async function getAvailableGeminiModels(apiKey: string): Promise<string[]> {
     if (!res.ok) return preferred;
 
     const data = await res.json();
+    const excluded = ['embedding', 'imagen', 'veo', 'tts', 'image', 'robotics', 'computer-use', 'deep-research'];
     const discovered = (data.models || [])
       .filter(
         (m: { name?: string; supportedGenerationMethods?: string[] }) =>
           m.name?.includes('gemini') &&
-          !m.name?.includes('embedding') &&
-          !m.name?.includes('imagen') &&
-          !m.name?.includes('veo') &&
+          !excluded.some((word) => m.name?.toLowerCase().includes(word)) &&
           m.supportedGenerationMethods?.includes('generateContent')
       )
       .map((m: { name: string }) => m.name.replace('models/', ''));
 
-    // Prioritize flash models first, keeping gemini-3.8-flash at the very front
     const flashModels = discovered.filter((id: string) => id.includes('flash'));
-    const otherModels = discovered.filter((id: string) => !id.includes('flash'));
-    return Array.from(new Set([...preferred, ...flashModels, ...otherModels])).slice(0, 4);
+    const proModels = discovered.filter((id: string) => id.includes('pro'));
+    return Array.from(new Set([...preferred, ...flashModels, ...proModels])).slice(0, 6);
   } catch {
     return preferred;
   }
@@ -75,10 +73,9 @@ Do not include any conversational text, markdown formatting, or code blocks. Out
     });
 
     const modelsToTry = await getAvailableGeminiModels(apiKey);
-    let lastError = 'No available Gemini models responded.';
+    let lastError = 'All Gemini models are temporarily busy.';
 
     for (const model of modelsToTry) {
-      // Try up to 2 attempts per model in case of temporary 503 traffic spike
       for (let attempt = 0; attempt < 2; attempt++) {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -104,8 +101,8 @@ Do not include any conversational text, markdown formatting, or code blocks. Out
         }
 
         lastError = await response.text();
-        if (response.status === 503 && attempt === 0) {
-          await sleep(1500);
+        if ((response.status === 503 || response.status === 429) && attempt === 0) {
+          await sleep(2500);
           continue;
         }
         break;
@@ -113,7 +110,7 @@ Do not include any conversational text, markdown formatting, or code blocks. Out
     }
 
     return NextResponse.json(
-      { error: `Temporary server busy. Please tap OK and upload again in a few seconds. (${lastError})` },
+      { error: `Google AI free server is busy right now. Wait 10 seconds and click upload again. (${lastError})` },
       { status: 503 }
     );
   } catch (err: unknown) {
