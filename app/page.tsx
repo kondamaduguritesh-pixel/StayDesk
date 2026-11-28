@@ -265,6 +265,26 @@ export default function StayDeskOwnerPortal() {
     }
   }
 
+  async function handleCheckoutTenant(tenant: Tenant, room?: Room) {
+    if (!user) return;
+    const roomLabel = room ? `Room ${room.room_number}` : 'their room';
+    const confirmed = window.confirm(
+      `Check out ${tenant.full_name} from ${roomLabel}?\n\nThis will vacate their bed and remove them from the active resident register.`
+    );
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('tenants')
+      .delete()
+      .eq('id', tenant.id);
+
+    if (!error) {
+      loadHostelAndData(user.id);
+    } else {
+      alert('Failed to check out resident: ' + error.message);
+    }
+  }
+
   async function handlePhotoScan(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -982,7 +1002,7 @@ export default function StayDeskOwnerPortal() {
                   Resident Register ({filteredTenants.length})
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Track monthly rent status and send 1-tap WhatsApp reminders
+                  Track monthly rent status, send WhatsApp reminders, or check out residents
                 </p>
               </div>
 
@@ -1061,7 +1081,7 @@ export default function StayDeskOwnerPortal() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {!tenant.rent_paid_this_month && (
                           <button
                             onClick={() => sendWhatsAppReminder(tenant, room)}
@@ -1079,6 +1099,13 @@ export default function StayDeskOwnerPortal() {
                           }`}
                         >
                           {tenant.rent_paid_this_month ? '✓ Paid' : 'Mark Paid'}
+                        </button>
+                        <button
+                          onClick={() => handleCheckoutTenant(tenant, room)}
+                          title="Vacate room & check out resident"
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 border border-slate-800 hover:border-rose-500/30 transition"
+                        >
+                          Checkout
                         </button>
                       </div>
                     </div>
